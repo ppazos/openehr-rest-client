@@ -1595,12 +1595,10 @@ class OpenEhrRestClient {
 
          connection.setRequestProperty("Content-Length", body.size().toString())
 
-         if (body)
-         {
-            connection.getOutputStream().write(body.getBytes("UTF-8"))
-         }
+         // the headers can only be read before connecting, they are needed if the request has to be repeated
+         Map requestHeaders = connection.getRequestProperties()
 
-         connection.connect()
+         sendRequest(connection, body)
 
 
          // NOTE: If we do getResponseCode() here and the response is 4xx or 5xx, then the code below won't
@@ -1608,6 +1606,14 @@ class OpenEhrRestClient {
          // https://github.com/openjdk/jdk11u/blob/master/src/java.base/share/classes/sun/net/www/protocol/http/HttpURLConnection.java#L1944
 
          this.lastResponseCode = connection.getResponseCode()
+
+         // the cached credentials might have expired: renew them and repeat the request, only once
+         if (this.lastResponseCode == 401 && this.auth.refresh())
+         {
+            connection = copyConnection(connection, requestHeaders)
+            sendRequest(connection, body)
+            this.lastResponseCode = connection.getResponseCode()
+         }
 
          // NOTE: internally getErrorStream() can return the input stream
          // https://github.com/openjdk/jdk11u/blob/master/src/java.base/share/classes/sun/net/www/protocol/http/HttpURLConnection.java#L2019
@@ -1746,6 +1752,33 @@ class OpenEhrRestClient {
       }
 
       return response_body
+   }
+
+   private void sendRequest(HttpURLConnection connection, String body)
+   {
+      if (body)
+      {
+         connection.getOutputStream().write(body.getBytes("UTF-8"))
+      }
+
+      connection.connect()
+   }
+
+   // A connection can't be sent twice: creates a new one for the same request, with the current credentials
+   private HttpURLConnection copyConnection(HttpURLConnection original, Map requestHeaders)
+   {
+      HttpURLConnection copy = original.getURL().openConnection()
+
+      copy.setRequestMethod(original.getRequestMethod())
+      copy.setDoOutput(original.getDoOutput())
+
+      requestHeaders.each { name, values ->
+         values.each { value -> copy.addRequestProperty(name, value) }
+      }
+
+      this.auth.apply(copy) // replaces the Authorization header
+
+      return copy
    }
 
    /* FIXME: trucation should be an extension of the REST Client
