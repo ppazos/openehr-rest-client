@@ -27,6 +27,14 @@ class CustomAuth extends Authentication {
       request.setRequestProperty("Authorization", "Bearer "+ this.token)
    }
 
+   // the token is cached until the server rejects it, here a new login replaces it.
+   // The old token is not cleared first, so other threads sharing this client never see an empty one.
+   @Override
+   boolean refresh()
+   {
+      return doAuth()
+   }
+
    private boolean doAuth()
    {
       def req = new URL(this.endpoint).openConnection()
