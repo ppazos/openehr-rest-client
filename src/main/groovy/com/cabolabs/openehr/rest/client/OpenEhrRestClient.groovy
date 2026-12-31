@@ -751,10 +751,10 @@ class OpenEhrRestClient {
             for (summary in list.map)
             {
                result << new OperationalTemplateSummary(
-                  templateId:       summary.entry.find{it.@key='template_id'}.text(),
-                  concept:          summary.entry.find{it.@key='concept'}.text(),
-                  archetypeId:      summary.entry.find{it.@key='archetype_id'}.text(),
-                  createdTimestamp: summary.entry.find{it.@key='created_timestamp'}.text() // TODO: fix cammel case on attribute
+                  templateId:       summary.entry.find{it.@key=='template_id'}.text(),
+                  concept:          summary.entry.find{it.@key=='concept'}.text(),
+                  archetypeId:      summary.entry.find{it.@key=='archetype_id'}.text(),
+                  createdTimestamp: summary.entry.find{it.@key=='created_timestamp'}.text() // TODO: fix cammel case on attribute
                )
             }
          }
